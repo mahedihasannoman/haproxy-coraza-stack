@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  coraza-spoe:
+    build: ./coraza-spoe
+    container_name: coraza-spoe
+    volumes:
+      - ./coraza-spoe/coraza.yaml:/etc/coraza/coraza-spoa.yaml:ro
+    expose:
+      - "9000"
+    networks:
+      - webnet
+    depends_on:
+      - web
+
+  haproxy:
+    image: haproxy:alpine
+    container_name: haproxy
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./haproxy/coraza-spoe.cfg:/etc/haproxy/coraza-spoe.cfg:ro
+    ports:
+      - "8000:80"
+    depends_on:
+      - web
+      - coraza-spoe
+    networks:
+      - webnet
+
+  web:
+    image: nginx:alpine
+    container_name: web
+    volumes:
+      - ./web/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./web:/var/www/html
+    depends_on:
+      - php
+    networks:
+      - webnet
+
+  php:
+    build: ./php
+    container_name: php
+    volumes:
+      - ./web:/var/www/html
+    networks:
+      - webnet
+
+networks:
+  webnet:
